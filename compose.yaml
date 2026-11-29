@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ECO_ENV: development
+      ECO_COOKIE_SECURE: "0"
+      ECO_ALLOWED_HOSTS: localhost,127.0.0.1
+      ECO_DATABASE_URL: sqlite:////app/data/eco.db
+    volumes:
+      - demo-data:/app/data
+volumes:
+  demo-data:

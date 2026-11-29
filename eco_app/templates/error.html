@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}No se pudo completar la operación{% endblock %}
+{% block content %}
+<section class="panel error-panel">
+  <div class="eyebrow">Error {{ code }}</div>
+  <h1>No se pudo completar la operación</h1>
+  <p>{{ detail }}</p>
+  <p><a class="btn primary" href="/">Volver a actividades</a></p>
+</section>
+{% endblock %}

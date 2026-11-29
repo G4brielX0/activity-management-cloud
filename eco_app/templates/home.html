@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Registro de actividades{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Gestión institucional</div>
+    <h1>Registro de actividades</h1>
+    <p class="muted">Administra tus actividades con datos protegidos por tu cuenta.</p>
+  </div>
+  <div class="stats" aria-label="Resumen de actividades">
+    <span class="stats-num">{{ total }}</span>
+    <span class="stats-label">actividades en tu cuenta</span>
+  </div>
+</div>
+{% if msg == 'saved' %}<div role="status" class="notice success">Actividad registrada correctamente.</div>{% endif %}
+{% if msg == 'updated' %}<div role="status" class="notice success">Cambios guardados correctamente.</div>{% endif %}
+{% if msg == 'imported' %}<div role="status" class="notice success">Respaldo importado. Se respetaron los identificadores existentes.</div>{% endif %}
+<div class="columns">
+  <section class="panel" id="formulario">
+    <div class="section-head"><h2>{% if edit_row %}Editar actividad{% else %}Nueva actividad{% endif %}</h2><span class="info-label">Datos obligatorios</span></div>
+    <form method="post" action="/activities" class="stack-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="external_id" value="{{ edit_row.external_id if edit_row else '' }}">
+      <label for="nombre">Nombre de la actividad</label>
+      <input id="nombre" name="nombre" type="text" required maxlength="120" value="{{ edit_row.nombre if edit_row else '' }}">
+      <label for="fecha">Fecha</label>
+      <input id="fecha" name="fecha" type="date" required value="{{ edit_row.fecha if edit_row else '' }}">
+      <label for="area">Área responsable</label>
+      <input id="area" name="area" type="text" required maxlength="100" value="{{ edit_row.area if edit_row else '' }}">
+      <label for="estado">Estado</label>
+      <select id="estado" name="estado">
+        {% for item in ['Programada','Realizada','Cancelada'] %}
+          <option value="{{ item }}" {% if edit_row and edit_row.estado == item %}selected{% endif %}>{{ item }}</option>
+        {% endfor %}
+      </select>
+      <div class="form-actions">
+        <button type="submit" class="btn primary">{% if edit_row %}Guardar cambios{% else %}Guardar actividad{% endif %}</button>
+        {% if edit_row %}<a class="btn secondary" href="/">Cancelar edición</a>{% endif %}
+      </div>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="section-head"><h2>Actividades registradas</h2><span class="info-label">Solo tu cuenta</span></div>
+    <form class="search-form" method="get" action="/">
+      <div class="search-fields">
+        <div><label for="q">Buscar por nombre o área</label><input type="search" id="q" name="q" value="{{ q }}" maxlength="120" placeholder="Escribe para buscar"></div>
+        <div><label for="estado-filtro">Filtrar por estado</label><select id="estado-filtro" name="estado"><option value="">Todos</option>{% for item in ['Programada','Realizada','Cancelada'] %}<option value="{{ item }}" {% if estado == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn secondary">Aplicar filtros</button>{% if q or estado %}<a href="/" class="plain-link">Limpiar filtros</a>{% endif %}</div>
+    </form>
+    <p class="results-count">{{ rows | length }} de {{ total }} actividades</p>
+    {% if rows %}
+      <div class="activity-list">
+        {% for row in rows %}
+          <article class="activity">
+            <div class="activity-info"><h3>{{ row.nombre }}</h3><p>{{ row.fecha }} · {{ row.area }}</p></div>
+            <div class="activity-actions"><span class="state {% if row.estado == 'Realizada' %}done{% elif row.estado == 'Cancelada' %}cancelled{% else %}planned{% endif %}">{{ row.estado }}</span><a href="/?edit={{ row.external_id }}#formulario" class="btn secondary small">Editar</a></div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">{% if total %}No se encontraron coincidencias.{% else %}Aún no hay actividades. Crea la primera desde el formulario.{% endif %}</div>
+    {% endif %}
+  </section>
+</div>
+<section class="panel backups">
+  <div class="section-head"><h2>Mis datos y respaldos</h2><span class="info-label">Protección de datos</span></div>
+  <p class="muted">Los registros quedan en la base de datos del servidor y están asociados a tu cuenta. Descarga un respaldo JSON antes de realizar cambios importantes; también puedes importar copias de la versión 1.</p>
+  <div class="backup-actions">
+    <div class="backup-export"><h3>Descargar copia</h3><p class="muted">Exporta solo tus actividades en un archivo compatible con Activity Management Demo.</p><a class="btn primary" href="/backup">Descargar JSON</a></div>
+    <form method="post" action="/restore" enctype="multipart/form-data" class="backup-import">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <h3>Importar copia</h3>
+      <label for="file">Selecciona un archivo .json de hasta 1 MB</label>
+      <input type="file" id="file" name="file" accept=".json,application/json" required>
+      <p class="subtle">Máximo 1.000 registros. Los identificadores repetidos no se duplicarán.</p>
+      <button type="submit" class="btn secondary">Importar JSON</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

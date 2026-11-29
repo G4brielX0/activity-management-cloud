@@ -1,34 +1,33 @@
 # Activity Management Cloud
 
-**Cloud & DevOps portfolio project | Proyecto de portafolio Cloud y DevOps**
+Prototipo local de gestión de actividades, adaptado de un proyecto de prácticas. Demostración técnica con identidad genérica y datos ficticios únicamente. No representa un sistema en producción ni una implementación en AWS.
 
-A generic demonstration adapted from a software engineering internship project for an institutional activity tracking system. The original project addressed a real organizational need. This portfolio version uses synthetic data and does not contain institutional records. It is a local prototype, not a production deployment.
+## Funciones
+Registro, búsqueda, edición y filtrado de actividades; autenticación con Argon2; sesiones de servidor; protección CSRF; separación por cuenta; exportación e importación de JSON. FastAPI, Jinja2, SQLAlchemy y SQLite.
 
-## Current status / Estado actual
+## Inicio local con Docker (propuesto)
+Requiere Docker Engine o Docker Desktop con Compose. Desde la raíz:
 
-The demonstration source package has been prepared locally and its 18 automated tests passed. The source code has not yet been imported into this repository. Docker and GitHub Actions configurations are prepared but their execution is pending validation. No AWS resources have been provisioned.
+```bash
+docker compose up --build -d
+docker compose exec app python -m eco_app.cli create-user
+```
 
-El paquete demostrativo está preparado localmente y superó 18 pruebas automatizadas. Falta importar el código a este repositorio y validar Docker y GitHub Actions. Todavía no hay infraestructura AWS desplegada.
+Crear una cuenta propia de prueba (contraseña de 12 caracteres como mínimo); no hay usuarios predeterminados. Visitar http://127.0.0.1:8000. Consultar `docker compose ps` y `docker compose logs app`. Detener con `docker compose down` (conserva el volumen). `down -v` elimina los datos del volumen: no usar si se desean conservar. El entorno está restringido a localhost y usa HTTP; no exponerlo públicamente.
 
-## Features / Funcionalidades
+## Pruebas sin Docker
+Python 3.11 o posterior. Crear entorno virtual, activarlo e instalar `python -m pip install -r requirements-dev.txt`; ejecutar `python -m pytest -q`. Los tests crean sus propios usuarios y bases temporales. No usar credenciales de prueba fuera de tests.
 
-- Activity registration, search, editing and filtering / Registro, búsqueda, edición y filtrado.
-- Authentication with Argon2 and server-side sessions / Autenticación y sesiones de servidor.
-- CSRF protection and account-isolated records / Protección CSRF y separación de datos por cuenta.
-- JSON export and restore / Exportación y restauración JSON.
-- FastAPI, Python, Jinja2, SQLAlchemy, SQLite and pytest.
+## CI y evolución Cloud
+Se incluye una definición GitHub Actions para ejecutar las pruebas y construir la imagen. Pendiente de ejecución en GitHub. Consultar [arquitectura](docs/ARCHITECTURE.md). PostgreSQL, Terraform y AWS son objetivos futuros, no logros ya implementados. El contenedor y Compose requieren validación en un equipo con Docker.
 
-## Roadmap / Ruta técnica
+## English overview
+Local activity management prototype with account-isolated records, server-side sessions, CSRF protection and JSON backups. The demo uses generic branding and synthetic data. Docker and a CI workflow are prepared; AWS deployment and PostgreSQL migration remain planned.
 
-- [x] Prepare a generic local demonstration and run automated tests.
-- [ ] Import the source code into GitHub.
-- [ ] Validate Docker Compose and GitHub Actions CI.
-- [ ] Migrate SQLite to PostgreSQL and validate the migration.
-- [ ] Design and test infrastructure with Terraform.
-- [ ] Deploy a cost-controlled AWS demonstration and document the results.
+## Estado del proyecto / Project status
 
-## Portfolio
+- 18 pruebas automatizadas superadas en la revisión local.
+- Docker Compose y GitHub Actions: configurados, ejecución pendiente de validar.
+- AWS, PostgreSQL y Terraform: pendientes de implementación.
 
-[Gabriel Ruiz Romero — Cloud & DevOps](https://g4brielx0.github.io/aws-cloud-portfolio/)
-
-This is a learning project, not an official institutional service. No production credentials or real records should be committed.
+[Portafolio profesional / Professional portfolio](https://g4brielx0.github.io/aws-cloud-portfolio/)
