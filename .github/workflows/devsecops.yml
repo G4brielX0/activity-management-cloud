@@ -1,0 +1,78 @@
+name: DevSecOps
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  python-security:
+    name: Python static analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Bandit
+        run: python -m pip install bandit==1.9.4
+      - name: Scan application code (medium and high severity)
+        run: python -m bandit -r eco_app -ll
+
+  dependencies:
+    name: Python dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install auditor
+        run: python -m pip install pip-audit==2.10.1
+      - name: Audit runtime dependencies and transitive dependencies
+        run: python -m pip_audit -r requirements.txt --strict
+
+  secrets:
+    name: Git secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan Git history (redacted output)
+        run: |
+          docker run --rm \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/repo \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb \
+            git --redact=100 --no-banner --exit-code 1 /repo
+
+  container:
+    name: Container vulnerability scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build application image
+        run: docker build -t activity-management-demo:security .
+      - name: Export image without exposing Docker socket to scanner
+        run: docker save -o "$RUNNER_TEMP/activity-image.tar" activity-management-demo:security
+      - name: Scan image for high and critical vulnerabilities
+        run: |
+          docker run --rm \
+            -v "$RUNNER_TEMP/activity-image.tar:/scan/image.tar:ro" \
+            aquasec/trivy:0.76.2 image --input /scan/image.tar \
+            --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --timeout 10m
