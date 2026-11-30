@@ -83,3 +83,49 @@ jobs:
             -v "$RUNNER_TEMP/activity-image.tar:/scan/image.tar:ro" \
             aquasec/trivy:0.76.2 image --input /scan/image.tar \
             --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --timeout 10m
+
+  web-baseline:
+    name: ZAP passive web baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable images and internal network
+        run: |
+          docker build --pull -t activity-management-demo:zap .
+          docker pull ghcr.io/zaproxy/zaproxy:stable
+          docker network create --internal activity-zap-net
+          mkdir -p "$RUNNER_TEMP/zap-report"
+          chmod 0777 "$RUNNER_TEMP/zap-report"
+      - name: Start private test application
+        run: |
+          docker run -d --name activity-zap --network activity-zap-net --cap-drop ALL --security-opt no-new-privileges \
+            -e ECO_ENV=development -e ECO_COOKIE_SECURE=0 \
+            -e ECO_ALLOWED_HOSTS=activity-zap,localhost,127.0.0.1 activity-management-demo:zap
+          for attempt in $(seq 1 30); do
+            if docker exec activity-zap python -c "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=2).status == 200"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - name: Run passive scan and evaluate findings
+        run: |
+          status=0
+          docker run --rm --network activity-zap-net \
+            -v "$RUNNER_TEMP/zap-report:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t http://activity-zap:8000/ -m 1 -T 5 -s -J zap.json || status=$?
+          if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then
+            echo "ZAP failed or reported an explicit failure (exit $status)"
+            exit 1
+          fi
+          python3 scripts/zap_gate.py "$RUNNER_TEMP/zap-report/zap.json"
+      - name: Remove disposable lab
+        if: always()
+        run: |
+          docker rm -f activity-zap 2>/dev/null || true
+          docker network rm activity-zap-net 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/zap-report"
