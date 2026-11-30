@@ -67,7 +67,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build application image
-        run: docker build -t activity-management-demo:security .
+        run: docker build --pull --no-cache -t activity-management-demo:security .
       - name: Export image without exposing Docker socket to scanner
         run: docker save -o "$RUNNER_TEMP/activity-image.tar" activity-management-demo:security
       - name: Scan image for high and critical vulnerabilities

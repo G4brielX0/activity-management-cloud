@@ -33,3 +33,9 @@ Los comandos de Docker para Gitleaks y Trivy se encuentran en el workflow. No us
 ## Pendiente
 
 Validar cada ejecución, corregir hallazgos, automatizar pruebas dinámicas OWASP ZAP contra una instancia local aislada, comprobar límites de solicitudes, configurar observabilidad y respaldos, y verificar TLS antes de exponer el servicio. Mantener esta rama sin fusionar hasta completar revisión funcional y visual.
+
+## Hallazgo y remediación — 2026-11-30
+
+[Primera ejecución de DevSecOps](https://github.com/G4brielX0/activity-management-cloud/actions/runs/46495503981): Bandit, pip-audit y Gitleaks aprobaron. Trivy reportó 54 hallazgos HIGH, 0 CRITICAL, en paquetes del sistema operativo Debian 13.8; los paquetes Python detectados registraron cero hallazgos dentro del filtro HIGH/CRITICAL. El conteo incluye una misma CVE en distintos paquetes. La actualización disponible para libzstd1 (CVE-2026-124851) fue identificada por el escáner; otros hallazgos no mostraban versión corregida.
+
+Acción correctiva inicial: especificar la familia Debian trixie de la imagen oficial Python, actualizar paquetes de distribución al construir y descargar la imagen base de nuevo en CI; el análisis de seguridad reconstruye sin caché. Se conserva la ejecución con usuario no privilegiado. No se excluyen CVE ni se modifica el umbral HIGH/CRITICAL. La corrección de libzstd1 y cualquier reducción del conteo deben verificarse mediante una nueva ejecución; no se promete resolver hallazgos sin parche mediante una actualización. Si persisten, evaluar una imagen alternativa compatible, revisar aplicabilidad y mitigaciones documentadas. No exponer el prototipo públicamente ni fusionar hasta revisar el riesgo residual.
