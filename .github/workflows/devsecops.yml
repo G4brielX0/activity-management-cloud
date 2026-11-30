@@ -59,7 +59,7 @@ jobs:
             git --redact=100 --no-banner --exit-code 1 /repo
 
   container:
-    name: Container vulnerability scan
+    name: Container compatibility and vulnerability scan
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -68,37 +68,18 @@ jobs:
           persist-credentials: false
       - name: Build application image
         run: docker build --pull --no-cache -t activity-management-demo:security .
+      - name: Verify runtime with synthetic data only
+        run: |
+          docker run -d --name activity-runtime --network none --cap-drop ALL --security-opt no-new-privileges activity-management-demo:security
+          docker exec -i activity-runtime python - < scripts/container_smoke.py
+      - name: Remove disposable container
+        if: always()
+        run: docker rm -f activity-runtime 2>/dev/null || true
       - name: Export image without exposing Docker socket to scanner
         run: docker save -o "$RUNNER_TEMP/activity-image.tar" activity-management-demo:security
       - name: Scan image for high and critical vulnerabilities
         run: |
           docker run --rm \
             -v "$RUNNER_TEMP/activity-image.tar:/scan/image.tar:ro" \
-            aquasec/trivy:0.76.2 image --input /scan/image.tar \
-            --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --timeout 10m
-
-  alpine-candidate:
-    name: Alpine candidate compatibility and security
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Build alternate image
-        run: docker build --pull --no-cache -f Dockerfile.alpine -t activity-management-demo:alpine-candidate .
-      - name: Verify runtime with synthetic data only
-        run: |
-          docker run -d --name activity-candidate --network none --cap-drop ALL --security-opt no-new-privileges activity-management-demo:alpine-candidate
-          docker exec -i activity-candidate python - < scripts/container_smoke.py
-      - name: Remove disposable container
-        if: always()
-        run: docker rm -f activity-candidate 2>/dev/null || true
-      - name: Export alternate image
-        run: docker save -o "$RUNNER_TEMP/activity-alpine.tar" activity-management-demo:alpine-candidate
-      - name: Scan alternate image with the same strict policy
-        run: |
-          docker run --rm \
-            -v "$RUNNER_TEMP/activity-alpine.tar:/scan/image.tar:ro" \
             aquasec/trivy:0.76.2 image --input /scan/image.tar \
             --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --timeout 10m

@@ -1,13 +1,12 @@
-FROM python:3.12-slim-trixie
+# Alpine runtime selected after compatibility and strict security comparison.
+FROM python:3.12-alpine
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 COPY requirements.txt .
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir -r requirements.txt \
-    && groupadd -g 10001 appuser \
-    && useradd -u 10001 -g appuser -M appuser \
+RUN apk upgrade --no-cache \
+    && pip install --only-binary=:all: --no-cache-dir -r requirements.txt \
+    && addgroup -g 10001 appuser \
+    && adduser -D -H -u 10001 -G appuser appuser \
     && mkdir -p /app/data \
     && chown appuser:appuser /app/data
 COPY eco_app ./eco_app
