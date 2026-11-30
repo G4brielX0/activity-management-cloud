@@ -1,20 +1,36 @@
 {% extends 'base.html' %}
 {% block title %}Registro de actividades{% endblock %}
 {% block content %}
-<div class="page-head">
+<div class="page-head" id="resumen">
   <div>
     <div class="eyebrow">Gestión institucional</div>
     <h1>Registro de actividades</h1>
     <p class="muted">Administra tus actividades con datos protegidos por tu cuenta.</p>
   </div>
-  <div class="stats" aria-label="Resumen de actividades">
-    <span class="stats-num">{{ total }}</span>
-    <span class="stats-label">actividades en tu cuenta</span>
-  </div>
+  <a class="btn primary" href="#formulario">＋ Nueva actividad</a>
 </div>
 {% if msg == 'saved' %}<div role="status" class="notice success">Actividad registrada correctamente.</div>{% endif %}
 {% if msg == 'updated' %}<div role="status" class="notice success">Cambios guardados correctamente.</div>{% endif %}
 {% if msg == 'imported' %}<div role="status" class="notice success">Respaldo importado. Se respetaron los identificadores existentes.</div>{% endif %}
+<section class="kpi-grid" aria-label="Indicadores de toda tu cuenta">
+  <div class="kpi panel"><span class="kpi-label">Total de actividades</span><strong id="kpi-total">{{ total }}</strong><span class="subtle">Todos los registros</span></div>
+  {% for key, slug in [('Programada','planned'),('Realizada','done'),('Cancelada','cancelled')] %}
+  <div class="kpi panel {{ slug }}-kpi"><span class="kpi-label">{{ key }}s</span><strong id="kpi-{{ slug }}">{{ summary[key] }}</strong><span class="subtle">En toda tu cuenta</span></div>
+  {% endfor %}
+</section>
+<section class="chart-grid" aria-label="Distribución y progreso">
+  <div class="panel"><div class="section-head"><h2>Distribución por estado</h2></div>
+    {% for key, slug in [('Programada','planned'),('Realizada','done'),('Cancelada','cancelled')] %}
+    <div class="chart-row"><label for="bar-{{ slug }}">{{ key }}</label><span>{{ summary[key] }}</span><meter id="bar-{{ slug }}" class="bar-{{ slug }}" min="0" max="{{ total or 1 }}" value="{{ summary[key] }}">{{ summary[key] }}</meter></div>
+    {% endfor %}
+    <p class="subtle">Resumen completo; los filtros de la lista no alteran las cifras.</p>
+  </div>
+  <div class="panel completion"><div class="section-head"><h2>Actividades realizadas</h2></div>
+    <strong id="kpi-completion">{{ completion }}%</strong>
+    <progress max="100" value="{{ completion }}" aria-label="Porcentaje de actividades realizadas">{{ completion }}%</progress>
+    <p class="muted">{% if total %}{{ summary['Realizada'] }} de {{ total }} actividades{% else %}Aún no hay actividades registradas.{% endif %}</p>
+  </div>
+</section>
 <div class="columns">
   <section class="panel" id="formulario">
     <div class="section-head"><h2>{% if edit_row %}Editar actividad{% else %}Nueva actividad{% endif %}</h2><span class="info-label">Datos obligatorios</span></div>
@@ -39,7 +55,7 @@
       </div>
     </form>
   </section>
-  <section class="panel">
+  <section class="panel" id="actividades">
     <div class="section-head"><h2>Actividades registradas</h2><span class="info-label">Solo tu cuenta</span></div>
     <form class="search-form" method="get" action="/">
       <div class="search-fields">
@@ -63,7 +79,7 @@
     {% endif %}
   </section>
 </div>
-<section class="panel backups">
+<section class="panel backups" id="respaldos">
   <div class="section-head"><h2>Mis datos y respaldos</h2><span class="info-label">Protección de datos</span></div>
   <p class="muted">Los registros quedan en la base de datos del servidor y están asociados a tu cuenta. Descarga un respaldo JSON antes de realizar cambios importantes; también puedes importar copias de la versión 1.</p>
   <div class="backup-actions">

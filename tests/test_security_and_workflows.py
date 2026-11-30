@@ -230,3 +230,27 @@ def test_production_refuses_insecure_cookies_and_wildcard_hosts(tmp_path, monkey
         assert "strict-transport-security" in p.headers
         bad_host = client.get("http://unknown.example/login")
         assert bad_host.status_code == 400
+
+
+def test_dashboard_totals_are_private_and_independent_of_filters(setup):
+    _, a = setup
+    assert login(a).status_code == 303
+    empty = a.get("/").text
+    assert 'id="kpi-total">0<' in empty
+    assert 'id="kpi-completion">0%' in empty
+    assert add(a, nombre="A", estado="Realizada").status_code == 303
+    assert add(a, nombre="B", estado="Programada").status_code == 303
+    assert add(a, nombre="C", estado="Cancelada").status_code == 303
+    for url in ("/", "/?estado=Cancelada", "/?q=sin-coincidencias"):
+        page = a.get(url)
+        assert page.status_code == 200
+        assert 'id="kpi-total">3<' in page.text
+        assert 'id="kpi-done">1<' in page.text
+        assert 'id="kpi-planned">1<' in page.text
+        assert 'id="kpi-cancelled">1<' in page.text
+        assert 'id="kpi-completion">33%' in page.text
+        assert "script-src 'self'" in page.headers["content-security-policy"]
+        assert "/static/theme.js" in page.text
+    with TestClient(a.app, follow_redirects=False) as b:
+        assert login(b, "demo_b", "clave-segura-demo_b-123").status_code == 303
+        assert 'id="kpi-total">0<' in b.get("/").text

@@ -4,17 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Activity Management Demo · plataforma privada de actividades">
-  <title>{% block title %}Activity Management Demo{% endblock %} · v2</title>
+  <title>{% block title %}Activity Management Demo{% endblock %} · v3</title>
   <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
 </head>
 <body>
+  <script src="{{ url_for('static', path='/theme.js') }}" defer></script>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/" aria-label="Activity Management Demo, inicio">
         <img src="{{ url_for('static', path='/logo.svg') }}" width="348" height="75" alt="Activity Management Demo · Gestión de actividades">
       </a>
       <div class="topbar-actions">
-        <span class="version-pill" aria-label="Versión del sistema">Versión 2 · Seguridad</span>
+        <button type="button" id="theme-toggle" class="btn secondary small" aria-pressed="false" hidden>Modo claro</button>
+        <span class="version-pill" aria-label="Versión del sistema">V3 · Demo</span>
         {% if username is defined %}
           <span class="account">{{ username }}</span>
           <form class="inline-form" method="post" action="/logout">
@@ -25,7 +27,21 @@
       </div>
     </div>
   </header>
-  <main class="shell">{% block content %}{% endblock %}</main>
-  <footer class="footnote">Activity Management Demo · Plataforma de demostración v2 · Los registros se almacenan en el servidor, separados por cuenta.</footer>
+  <div class="layout{% if username is defined %} signed-in{% endif %}">
+    {% if username is defined %}
+    <aside class="sidebar">
+      <nav aria-label="Navegación principal">
+        <span class="nav-label">ESPACIO DE TRABAJO</span>
+        <a href="/#resumen"><span aria-hidden="true">◈</span> Resumen</a>
+        <a href="/#formulario"><span aria-hidden="true">＋</span> Nueva actividad</a>
+        <a href="/#actividades"><span aria-hidden="true">☷</span> Actividades</a>
+        <a href="/#respaldos"><span aria-hidden="true">⇩</span> Respaldos</a>
+      </nav>
+      <div class="sidebar-note"><span class="nav-label">CUENTA PRIVADA</span><p>Los datos pertenecen a tu cuenta.</p></div>
+    </aside>
+    {% endif %}
+    <main class="shell" id="contenido">{% block content %}{% endblock %}</main>
+  </div>
+  <footer class="footnote">Activity Management Demo · Plataforma de demostración v3 · Los registros se almacenan en el servidor, separados por cuenta.</footer>
 </body>
 </html>

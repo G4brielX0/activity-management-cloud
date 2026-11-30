@@ -36,7 +36,7 @@ def create_app(database_url: str | None = None, *, testing: bool = False) -> Fas
     engine = create_engine(url, **engine_kwargs)
     Base.metadata.create_all(engine)
     SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
-    app = FastAPI(title="Activity Management Demo - Seguridad v2", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Activity Management Demo - Dashboard v3", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.SessionLocal = SessionLocal
     app.state.engine = engine
     # En producción no se permiten cookies de sesión HTTP ni hosts arbitrarios.
@@ -195,7 +195,13 @@ def create_app(database_url: str | None = None, *, testing: bool = False) -> Fas
             if estado not in ("", "Programada", "Realizada", "Cancelada"):
                 estado = ""
             query = select(Activity).where(Activity.owner_id == user.id)
-            total = db.scalar(select(func.count()).select_from(Activity).where(Activity.owner_id == user.id)) or 0
+            counts = dict(db.execute(
+                select(Activity.estado, func.count()).where(Activity.owner_id == user.id)
+                .group_by(Activity.estado)
+            ).all())
+            total = sum(counts.values())
+            summary = {key: counts.get(key, 0) for key in ("Programada", "Realizada", "Cancelada")}
+            completion = round(100 * summary["Realizada"] / total) if total else 0
             if estado:
                 query = query.where(Activity.estado == estado)
             if q:
@@ -216,7 +222,7 @@ def create_app(database_url: str | None = None, *, testing: bool = False) -> Fas
                     raise HTTPException(status_code=404, detail="Actividad no encontrada.")
             return page(request, "home.html", {
                 "username": user.username, "csrf": sess.csrf_token, "rows": rows, "total": total,
-                "q": q, "estado": estado, "edit_row": edit_row,
+                "q": q, "estado": estado, "edit_row": edit_row, "summary": summary, "completion": completion,
                 "msg": msg if msg in ("saved", "imported", "updated") else ""
             })
 
